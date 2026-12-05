@@ -102,6 +102,16 @@ BillDog.logOut()
 BillDog.reset()
 ```
 
+### Web checkout
+
+`BillDog.purchaseViaWeb` follows Google Play's external purchase rules: it is
+unavailable until you enrol in a Play billing program and BillDog support turns
+on external purchase compliance for your app, and it needs Play Billing 8.2+ in
+the app. The Eng edition does not bring Play Billing, so without it the call
+fails with `ExternalPurchaseUnavailableException("play_billing_unavailable")`.
+`BillDogConfig.externalPurchases` (`FOLLOW_DASHBOARD` by default, or `OFF`)
+controls it. See [billdog.io/docs/web-checkout](https://billdog.io/docs/web-checkout#external-purchase-rules).
+
 ---
 
 ## ✅ Requirements
