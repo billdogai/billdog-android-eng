@@ -13,7 +13,7 @@
 
 The **Eng** edition of the [BillDog](https://billdog.io) Android SDK — a single umbrella artifact, **`io.billdog:billdog-eng`**, published as a **compiled AAR** (closed source) to **Maven Central** at version **`1.2.1-beta.1`** — no account or token required.
 
-> `billdog-eng` bundles the Eng feature set transitively: **core, analytics, A/B testing, notifications, in-app messages, session replay, and surveys**. It is **mutually exclusive** with the full `io.billdog:billdog` suite — install one or the other, never both.
+> `billdog-eng` bundles the Eng feature set transitively: **core, auth, analytics, A/B testing, notifications, in-app messages, session replay, and surveys**. It is **mutually exclusive** with the full `io.billdog:billdog` suite — install one or the other, never both.
 >
 > For the full (non-Eng) SDK and per-module installs, see **[billdog-android-full](https://github.com/billdogai/billdog-android-full)**.
 
@@ -62,31 +62,31 @@ dependencies {
 
 That one line brings in the full Eng suite transitively.
 
-<details>
-<summary>Alternative: GitHub Packages</summary>
-<br>
-
-The artifacts are also mirrored to GitHub Packages, but the Eng umbrella and its shared modules live in **two** repos (`billdog-android-eng` + `billdog-android-full`), and GitHub Packages requires a PAT with `read:packages` even to download — so **Maven Central above is the recommended path**. If you specifically need the mirror, register both Maven URLs (`.../billdogai/billdog-android-eng` and `.../billdogai/billdog-android-full`) with `gpr.user`/`gpr.key` credentials.
-
-</details>
-
 ---
 
 ## ⚡ Quick start
 
-Initialize once, in your `Application`:
+Initialize once, in your `Application`, with your project's **public** key (`bd_public_test_…` or `bd_public_live_…`):
 
 ```kotlin
 import android.app.Application
+import io.billdog.analytics.BillDogAnalytics
 import io.billdog.core.BillDog
 
 class MyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         BillDog.configure(this, "YOUR_API_KEY")
+
+        // use and initializeAutoTracking are both needed, or every event is dropped
+        val analytics = BillDogAnalytics()
+        BillDog.use(analytics)
+        analytics.initializeAutoTracking(this)
     }
 }
 ```
+
+Name the class in `AndroidManifest.xml` (`<application android:name=".MyApp" …>`), or it never runs.
 
 Then, anywhere in your app:
 
@@ -94,13 +94,25 @@ Then, anywhere in your app:
 // Track a product / analytics event
 BillDog.trackEvent("checkout_started", mapOf("plan" to "pro"))
 
-// Read entitlements for a product
-val entitlements = BillDog.entitlementsForProduct("premium_monthly")
+lifecycleScope.launch {
+    // After your own sign-in. Use an id like user_<uuid>, the same one on every device.
+    BillDog.logIn("user_3f2b8c1e-5d47-4a90-9b6e-2c7f10a8d934")
+        .onFailure { Log.w("BillDog", "Login failed", it) }   // retry before you sell anything
 
-// End the session / clear identity
-BillDog.logOut()
-BillDog.reset()
+    // Check access
+    val hasPremium = BillDog.getCustomerInfo().getOrNull()?.hasEntitlement("premium") == true
+}
 ```
+
+```kotlin
+// When the user signs out. Also lock paid features in your own UI: offline, the
+// SDK sends no update.
+BillDog.logOut()
+```
+
+If your app must ask for consent first, call `BillDog.setConsentRequired(true)` before `configure`, then `BillDog.setConsentGiven(userAccepted)` with the user's own answer. With a `minSdk` below 26, that also needs [core library desugaring](https://developer.android.com/studio/write/java8-support#library-desugaring).
+
+Flags, push, surveys, replay and recording your Play purchases: [Android Eng guide](https://billdog.io/docs/android-eng).
 
 ### Web checkout
 
@@ -117,7 +129,7 @@ controls it. See [billdog.io/docs/web-checkout](https://billdog.io/docs/web-chec
 ## ✅ Requirements
 
 - **minSdk 21** (Android 5.0+)
-- **Java 17** toolchain
+- **JDK 17**, with `jvmTarget` 17 in your app module
 
 ---
 
