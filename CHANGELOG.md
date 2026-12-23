@@ -5,7 +5,49 @@ All notable changes to the BillDog Android SDK will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.1-beta.2] - 2026-12-23
+
+### Breaking and behaviour changes
+
+- `logOut()` now forgets the analytics super properties the app registered (`registerSuperProperties`, `registerSuperPropertiesOnce`), as well as the groups. Before, the next guest's events carried the signed-out user's values. To keep a value across a sign-out, register it again after `logOut()`.
+- **New sign-up result.** `BillDogAuth.Result.SignUpComplete` is a new case of the sealed `BillDogAuth.Result`: `signUp` answers it when no code is owed (a `username` sign-up), and `VerificationRequired` only when a code was sent. A Kotlin `when` over the result with no `else` needs the new branch. Sign in a username with `attempt` and `Strategy.PASSWORD`.
+- **Automatic analytics events use one set of names on every SDK.** `$screen_view` is now `$screen`. `$group_identify` is now `$groupidentify`, with `$group_key` (was `$group_id`) and `$group_set` (was `$group_properties`). On automatic events, `timestamp`, `session_id`, `duration_ms`, `session_duration_ms`, `screen_name`, `screen_index`, `previous_screen` and `user_id` now start with `$`. `$timestamp` is ISO-8601 text; it was milliseconds. `user_access_restricted` is now `access_restricted`. Audiences, journeys, charts and funnels built on an old name keep working: BillDog counts the old and the new name as one. The event stream, exports and webhooks show the name each app sent, so update code and queries of your own that read the old names, `onAnalyticsEvent` included.
+- **Paywall text follows the reader's text-size setting,** between 85% and 150%. It is on for every paywall, existing ones included. Check yours at a large text size, or turn it off per paywall in the builder: Settings → Text size.
+- A BillDog Auth sign-in makes the SDK act as the signed-in person: `appUserId` becomes their BillDog Auth user id (kept across launches until sign-out), with their customer info, offerings and attributes. The user an earlier `logIn` named is not merged into them. Signing in as someone else over a held session switches too.
+- `logIn`, `identify` and `switchUser` refuse an empty or blank app user id with a configuration error, before anything is sent, and the identity stays as it was. Before, the SDK acted as the blank id.
+- `CustomerInfo.allPurchasedProductIds` lists the products the customer bought, from the server's purchase history: expired subscriptions and used-up consumables included, refunded, revoked and transferred purchases not. It no longer lists every product that unlocks one of the customer's entitlements. Gate content on entitlements, not on this list.
+- The event-bus event for a journey's custom action is now `journey_custom_action` (it was `journey_action_received`). Listen with `BillDogEventBus.JOURNEY_CUSTOM_ACTION`. `JOURNEY_ACTION_RECEIVED` still works and is deprecated; code that compares the text must change.
+- `thankYouMessage` in the survey settings type is now a `SurveyThankYouMessage` (`title`, `body`), not a string.
+- Surveys show "Powered by BillDog" unless your account is on a CortX AI plan.
+
+### Added
+
+- **Paywalls inside your own scrolling screen.** `PaywallScreen` takes a `layout`: pass `PaywallLayout.Inline` to draw the paywall at its content's height, without its own scrolling.
+- Surveys send `survey_question_answered` the first time each question is answered, with `question_id`, `question_type` and `time_to_answer_ms` (from when its page was shown), as iOS does.
+- Natively drawn paywalls record taps for the paywall heatmap (`$paywall_tap`). BillDog keeps them only while Heatmaps is on in your project.
+- `BillDogErrorCodes` and `BillDogEvents`: constants for every error code and event name the SDK uses.
+- `ConsentManager.clearConsent(purpose)` forgets one purpose's own choice, so it follows the overall consent again.
+
+### Bugs Fixed
+
+- Tap autocapture turned on after launch, or turned off and on again: bug fix.
+- Survey Back button after a skip, and answers on skipped pages: bug fix.
+- Survey drafts on a shared device: bug fix.
+- Horizontal products selected-card checkmark and card width: bug fix.
+- Linking two ids with analytics `alias`: bug fix.
+- Paywall close info: bug fix.
+- Push taps after Android closed the app in the background: bug fix.
+- Notification channel of pushes that arrive in the background: bug fix.
+- Session replay started by the app: bug fix.
+- Placement errors: bug fix.
+- Refused Apple and Google sign-ins: bug fix.
+- Requests when the proxy set with `setProxyURL` is down: bug fix.
+- Paywall accessibility: bug fix.
+- Dark mode in WebView paywalls: bug fix.
+- Survey thank-you message: bug fix.
+- Experiment exposure reporting: bug fix.
+- Improved purchase reliability.
+- Other bug fixes.
 
 ## [1.2.1-beta.1] - 2026-12-04
 
